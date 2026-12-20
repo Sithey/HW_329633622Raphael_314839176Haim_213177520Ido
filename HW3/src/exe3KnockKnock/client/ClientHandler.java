@@ -1,4 +1,7 @@
-package exe3KnockKnock;
+package exe3KnockKnock.client;
+
+import exe3KnockKnock.protocol.ConversationProtocol;
+import exe3KnockKnock.protocol.KnockKnockProtocol;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -9,9 +12,10 @@ import java.net.Socket;
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
-
-    public ClientHandler(Socket clientSocket){
+    private final ConversationProtocol protocol;
+    public ClientHandler(Socket clientSocket, ConversationProtocol protocol){
         this.clientSocket = clientSocket;
+        this.protocol = protocol;
     }
 
 
@@ -24,14 +28,18 @@ public class ClientHandler implements Runnable {
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true)){
 
             String inputLine;
-            KnockKnockProtocol protocol = new KnockKnockProtocol();
             out.println(protocol.processInput(null));
 
             while ((inputLine = in.readLine()) != null){
-                if (inputLine.equals("q")){
+                if (protocol instanceof KnockKnockProtocol && inputLine.equals("q")){
                     break;
                 }
-                out.println(protocol.processInput(inputLine));
+                String response = protocol.processInput(inputLine);
+                if (protocol.isFinished()){
+                    out.println("END " + response);
+                    break;
+                }
+                out.println(response);
             }
         }catch (IOException e){
             System.err.println("Error: " + e.getMessage());
