@@ -1,5 +1,11 @@
 package exe3KnockKnock.client;
 
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +45,15 @@ public class ClientRegistry {
             return false;
         }
         clientState.add(candidate);
+        if (clientState.size() % 3 == 0){
+            try {
+                writeBackup();
+            }catch (UncheckedIOException e){
+                clientState.removeLast();
+                throw e;
+            }
+
+        }
         return true;
     }
 
@@ -49,5 +64,27 @@ public class ClientRegistry {
             }
         }
         return Optional.empty();
+    }
+
+    public synchronized void writeBackup(){
+        try {
+            Path folder = Files.createDirectories(Path.of("backups"));
+            Path file = Files.createTempFile(folder, "backup_" + new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(System.currentTimeMillis()) + "_",".csv");
+
+            try (BufferedWriter writer = Files.newBufferedWriter(file)) {
+                writer.write("username,password,academicStatus,yearsAtRuppin");
+                writer.newLine();
+
+                for (Client client : clientState) {
+                    writer.write(client.getUsername() + ","
+                            + client.getPassword() + ","
+                            + client.getAcademicStatus() + ","
+                            + client.getYearAtRuppin());
+                    writer.newLine();
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

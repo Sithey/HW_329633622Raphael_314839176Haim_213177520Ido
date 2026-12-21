@@ -3,6 +3,7 @@ package exe3KnockKnock.protocol;
 import exe3KnockKnock.client.Client;
 import exe3KnockKnock.client.ClientRegistry;
 
+import java.io.UncheckedIOException;
 import java.util.Optional;
 
 public class RuppinRegistrationProtocol implements ConversationProtocol{
@@ -68,11 +69,16 @@ public class RuppinRegistrationProtocol implements ConversationProtocol{
             yearInRuppin = Integer.parseInt(input);
 
             Client client = new Client(username, password, academicStatus, yearInRuppin);
-
-            if (registry.register(client)){
-                state = State.FINISH;
-                return "Registration complete.";
+            try {
+                if (registry.register(client)){
+                    state = State.FINISH;
+                    return "Registration complete.";
+                }
+            } catch (UncheckedIOException e){
+                System.err.println("Backup failed: "  + e.getMessage());
+                return "Backup failed, enter the number of years to retry: ";
             }
+
             username = null;
             password = null;
             academicStatus = null;
